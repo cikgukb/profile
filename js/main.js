@@ -474,8 +474,39 @@
         let url;
         try { url = new URL(event.registrationUrl); } catch { return ''; }
         if (url.protocol !== 'https:' || url.username || url.password) return '';
-        return '<a class="btn btn-solid btn-sm" href="' + esc(url.href) + '" target="_blank" rel="noopener">' +
+        return '<a class="btn btn-solid btn-sm" data-event-cta href="' + esc(url.href) + '" target="_blank" rel="noopener">' +
             esc(loc(event.ctaLabel) || t('cal.register')) + ' ' + ICON_EXT + '</a>';
+    }
+
+    function shareEvent(event) {
+        const eventUrl = new URL('https://cikgukb.my/');
+        eventUrl.hash = 'acara-' + event.id;
+        const message = [loc(event.title), eventDate(event), eventUrl.href].join('\n');
+        const url = 'https://wa.me/?text=' + encodeURIComponent(message);
+        return '<a class="btn btn-line btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">' +
+            esc(t('cal.shareWhatsApp')) + '</a>';
+    }
+
+    function followEventLink() {
+        const notice = document.getElementById('eventLinkNotice');
+        const id = location.hash.slice(1);
+        if (!id.startsWith('acara-') || eventsState !== 'ready') {
+            notice.hidden = true;
+            return;
+        }
+        const event = eventItems.find(item => 'acara-' + item.id === id);
+        notice.hidden = Boolean(event);
+        if (!event) {
+            document.getElementById('kalendar').scrollIntoView();
+            return;
+        }
+        if (!document.getElementById(id)) {
+            eventFilter = 'all';
+            renderEvents();
+        }
+        const card = document.getElementById(id);
+        card.focus({ preventScroll: true });
+        card.scrollIntoView();
     }
 
     function renderEventsFilter() {
@@ -519,7 +550,7 @@
         grid.innerHTML = events.map(event => {
             const status = eventStatus(event, today);
             const location = loc(event.location);
-            return '<article class="event-card" itemscope itemtype="https://schema.org/Event">' +
+            return '<article id="acara-' + esc(event.id) + '" tabindex="-1" class="event-card" itemscope itemtype="https://schema.org/Event">' +
                 '<meta itemprop="startDate" content="' + esc(event.date) + '">' +
                 '<meta itemprop="endDate" content="' + esc(event.endDate || event.date) + '">' +
                 eventPoster(event) +
@@ -530,7 +561,7 @@
                 (event.time || location ? '<p class="event-meta-list">' + esc([event.time, location].filter(Boolean).join(' · ')) + '</p>' : '') +
                 (loc(event.summary) ? '<p class="event-summary" itemprop="description">' + esc(loc(event.summary)) + '</p>' : '') +
                 '<div class="event-actions"><button type="button" class="btn btn-line btn-sm" data-event-detail="' +
-                esc(event.id) + '">' + esc(t('cal.info')) + '</button>' + eventCta(event, status) + '</div></article>';
+                esc(event.id) + '">' + esc(t('cal.info')) + '</button>' + eventCta(event, status) + shareEvent(event) + '</div></article>';
         }).join('');
 
         grid.querySelectorAll('[data-event-detail]').forEach(button => {
@@ -553,7 +584,7 @@
             info('cal.audience', loc(event.targetAudience)) +
             (Array.isArray(highlights) && highlights.length ? caseSection(t('cal.highlights'), '<ul>' +
                 highlights.map(value => '<li>' + esc(value) + '</li>').join('') + '</ul>') : '') +
-            (cta ? '<div class="case-links">' + cta + '</div>' : '');
+            '<div class="case-links">' + cta + shareEvent(event) + '</div>';
 
         if (typeof openModal === 'function') {
             openModal(content);
@@ -568,6 +599,7 @@
 
     async function loadEvents() {
         if (eventsRequest) return;
+        const wasReady = eventsState === 'ready';
         eventsRequest = fetch(window.EVENTS_API, { signal: AbortSignal.timeout(10000) });
         try {
             const response = await eventsRequest;
@@ -584,6 +616,7 @@
             eventsRequest = null;
         }
         renderEvents();
+        if (!wasReady && eventsState === 'ready') followEventLink();
         injectEventJsonLd();
     }
 
@@ -832,6 +865,7 @@
     applyLanguage(lang);
     if (document.getElementById('eventsGrid')) {
         loadEvents();
+        window.addEventListener('hashchange', followEventLink);
         function updateEventDay() {
             if (renderedEventDay === malaysiaDate()) return;
             const focused = document.activeElement?.dataset.eventDetail;
@@ -844,7 +878,7 @@
             const openEvent = modal?.querySelector('[data-modal-event]');
             const item = openEvent && eventItems.find(event => event.id === openEvent.dataset.modalEvent);
             if (item && eventStatus(item, renderedEventDay) === 'completed') {
-                modal.querySelector('.case-links')?.remove();
+                modal.querySelector('[data-event-cta]')?.remove();
                 openEvent.textContent = t('cal.status.completed') + ' · ' + eventDate(item);
             }
         }
