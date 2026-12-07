@@ -4,7 +4,6 @@
    Bergantung pada: js/i18n.js (I18N). Data lain adalah pilihan —
    setiap fungsi render menyemak dahulu sama ada elemen & datanya wujud:
      js/projects-data.js      FEATURED_PROJECTS, ARCHIVE_PROJECTS, ARCHIVE_CATEGORIES
-     js/events-data.js        EVENTS_DATA
      js/blog-data.js          BLOG_DATA
      js/testimonials-data.js  TESTIMONIALS
    ============================================================ */
@@ -21,7 +20,6 @@
 
     const HAS = {
         projects: typeof FEATURED_PROJECTS !== 'undefined' && typeof ARCHIVE_PROJECTS !== 'undefined',
-        events: typeof EVENTS_DATA !== 'undefined' && Array.isArray(EVENTS_DATA),
         blog: typeof BLOG_DATA !== 'undefined' && Array.isArray(BLOG_DATA),
         testimonials: typeof TESTIMONIALS !== 'undefined' && Array.isArray(TESTIMONIALS) && TESTIMONIALS.length > 0
     };
@@ -107,6 +105,7 @@
         renderArchiveTeaser();
         renderEventsFilter();
         renderEvents();
+        injectEventJsonLd();
         renderBlogFilter();
         renderBlog();
         renderTestimonials();
@@ -434,114 +433,182 @@
 
     /* ---------- kalendar & acara ---------- */
     let eventFilter = 'all';
+    let eventItems = [];
+    let eventsState = 'loading';
+    let eventsRequest;
+    let renderedEventDay;
 
-    // acara yang tarikhnya sudah lepas dikira "selesai" walaupun data belum dikemas kini
-    function eventStatus(ev) {
-        if (ev.status === 'completed') return 'completed';
-        const end = new Date((ev.endDate || ev.date) + 'T23:59:59');
-        return !isNaN(end) && end < new Date() ? 'completed' : ev.status;
+    function malaysiaDate() {
+        return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Kuala_Lumpur' }).format(new Date());
     }
 
-    function sortedEvents() {
-        const live = [], done = [];
-        EVENTS_DATA.forEach(ev => (eventStatus(ev) === 'completed' ? done : live).push(ev));
-        live.sort((a, b) => a.date.localeCompare(b.date));
-        done.sort((a, b) => b.date.localeCompare(a.date));
-        return { live, done };
+    function eventStatus(event, today) {
+        if (event.status === 'completed' || (event.endDate || event.date) < today) return 'completed';
+        return event.registrationUrl ? 'open' : 'upcoming';
+    }
+
+    function eventDate(event) {
+        if (loc(event.displayDate)) return loc(event.displayDate);
+        const format = new Intl.DateTimeFormat(lang === 'ms' ? 'ms-MY' : 'en-MY', {
+            day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+        });
+        const start = new Date(event.date + 'T00:00:00Z');
+        const end = event.endDate || event.date;
+        return end === event.date ? format.format(start) : format.format(start) + ' – ' + format.format(new Date(end + 'T00:00:00Z'));
+    }
+
+    function posterUrl(event) {
+        if (!/^\/api\/events\/poster\/[0-9a-f-]{36}$/.test(event.poster || '')) return '';
+        return new URL(event.poster, window.EVENTS_API).href;
+    }
+
+    function eventPoster(event, full = false) {
+        const url = posterUrl(event);
+        if (!url) return '';
+        const image = '<img class="event-poster" src="' + esc(url) + '" alt="' + esc(t('cal.poster') + ' ' + loc(event.title)) + '" loading="lazy" decoding="async">';
+        return full ? '<a class="event-poster-link" href="' + esc(url) + '" target="_blank" rel="noopener">' + image + '</a>' : image;
+    }
+
+    function eventCta(event, status) {
+        if (status === 'completed' || !event.registrationUrl) return '';
+        let url;
+        try { url = new URL(event.registrationUrl); } catch { return ''; }
+        if (url.protocol !== 'https:' || url.username || url.password) return '';
+        return '<a class="btn btn-solid btn-sm" href="' + esc(url.href) + '" target="_blank" rel="noopener">' +
+            esc(loc(event.ctaLabel) || t('cal.register')) + ' ' + ICON_EXT + '</a>';
     }
 
     function renderEventsFilter() {
         const row = document.getElementById('eventFilters');
-        if (!row || !HAS.events) return;
-
-        const filters = [
-            { id: 'all', labelKey: 'cal.filter.all' },
-            { id: 'upcoming', labelKey: 'cal.filter.upcoming' },
-            { id: 'completed', labelKey: 'cal.filter.completed' }
-        ];
-
-        row.innerHTML = filters.map(f => {
-            const on = eventFilter === f.id;
-            return '<button type="button" class="chip' + (on ? ' active' : '') + '" data-event-cat="' + f.id + '" aria-pressed="' + on + '">' + t(f.labelKey) + '</button>';
-        }).join('');
-
-        row.querySelectorAll('[data-event-cat]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                eventFilter = btn.dataset.eventCat;
-                renderEventsFilter();
-                renderEvents();
-            });
+        if (!row || row.children.length) return;
+        row.innerHTML = ['all', 'upcoming', 'completed'].map(id =>
+            '<button type="button" class="chip" data-event-cat="' + id + '"></button>'
+        ).join('');
+        row.addEventListener('click', event => {
+            const button = event.target.closest('[data-event-cat]');
+            if (!button) return;
+            eventFilter = button.dataset.eventCat;
+            renderEvents();
         });
     }
 
     function renderEvents() {
         const grid = document.getElementById('eventsGrid');
-        if (!grid || !HAS.events) return;
-
-        const { live, done } = sortedEvents();
-        const list = eventFilter === 'upcoming' ? live : eventFilter === 'completed' ? done : live.concat(done);
-
-        // tiada program terbuka → jemput tempahan sesi dalaman, jangan biar kosong
+        if (!grid) return;
+        const today = malaysiaDate();
+        renderedEventDay = today;
+        document.querySelectorAll('[data-event-cat]').forEach(button => {
+            const id = button.dataset.eventCat;
+            const active = id === eventFilter;
+            button.textContent = t('cal.filter.' + id);
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        });
+        const upcoming = eventItems.filter(event => eventStatus(event, today) !== 'completed')
+            .sort((a, b) => a.date.localeCompare(b.date));
+        const past = eventItems.filter(event => eventStatus(event, today) === 'completed')
+            .sort((a, b) => (b.endDate || b.date).localeCompare(a.endDate || a.date));
+        const events = eventFilter === 'upcoming' ? upcoming : eventFilter === 'completed' ? past : upcoming.concat(past);
         const note = document.getElementById('eventsEmpty');
-        if (note) note.hidden = live.length > 0;
-
-        if (!list.length) {
-            grid.innerHTML = '<p class="empty-note">' + t('cal.none') + '</p>';
+        if (note) note.hidden = eventsState !== 'ready' || upcoming.length > 0 || eventFilter === 'completed';
+        if (eventsState !== 'ready' || !events.length) {
+            grid.innerHTML = '<p class="empty-note" role="status">' + esc(t(eventsState === 'ready' ? 'cal.none' : 'cal.' + eventsState)) + '</p>';
             return;
         }
 
-        grid.innerHTML = list.map(ev => {
-            const status = eventStatus(ev);
-            const d = dateParts(ev.date);
-            return '<article class="event-row is-' + status + '" itemscope itemtype="https://schema.org/Event">' +
-                '<meta itemprop="startDate" content="' + esc(ev.date) + '">' +
-                '<meta itemprop="endDate" content="' + esc(ev.endDate || ev.date) + '">' +
-                '<time class="event-when" datetime="' + esc(ev.date) + '">' +
-                '<span class="event-day">' + (d ? d.day : '') + '</span>' +
-                '<span class="event-month mono">' + (d ? d.month + ' ' + d.year : '') + '</span></time>' +
-                '<div class="event-main">' +
-                '<h3 class="event-title" itemprop="name">' + esc(loc(ev.title)) + '</h3>' +
-                '<div class="event-meta-list">' +
-                '<span class="event-meta-item">' + ICON_CLOCK + ' ' + esc(loc(ev.displayDate)) + '</span>' +
-                '<span class="event-meta-item" itemprop="location" itemscope itemtype="https://schema.org/Place">' + ICON_PIN + ' <span itemprop="name">' + esc(loc(ev.location)) + '</span></span>' +
-                '</div></div>' +
-                '<div class="event-side">' +
-                '<span class="event-status-tag is-' + status + '">' + esc(t('cal.status.' + status)) + '</span>' +
-                '<div class="event-actions">' +
-                '<button type="button" class="btn btn-line btn-sm" data-event-detail="' + esc(ev.id) + '">' + t('cal.info') + '</button>' +
-                (ev.registrationUrl && status !== 'completed' ? '<a class="btn btn-solid btn-sm" href="' + esc(ev.registrationUrl) + '" target="_blank" rel="noopener">' + t('cal.register') + ' ' + ICON_EXT + '</a>' : '') +
-                '</div></div>' +
-                '</article>';
+        grid.innerHTML = events.map(event => {
+            const status = eventStatus(event, today);
+            const location = loc(event.location);
+            return '<article class="event-card" itemscope itemtype="https://schema.org/Event">' +
+                '<meta itemprop="startDate" content="' + esc(event.date) + '">' +
+                '<meta itemprop="endDate" content="' + esc(event.endDate || event.date) + '">' +
+                eventPoster(event) +
+                '<div class="event-top">' +
+                '<time class="event-date-badge" datetime="' + esc(event.date) + '">' + esc(eventDate(event)) + '</time>' +
+                '<span class="event-status-tag is-' + status + '">' + esc(t('cal.status.' + status)) + '</span></div>' +
+                '<h3 class="event-title" itemprop="name">' + esc(loc(event.title)) + '</h3>' +
+                (event.time || location ? '<p class="event-meta-list">' + esc([event.time, location].filter(Boolean).join(' · ')) + '</p>' : '') +
+                (loc(event.summary) ? '<p class="event-summary" itemprop="description">' + esc(loc(event.summary)) + '</p>' : '') +
+                '<div class="event-actions"><button type="button" class="btn btn-line btn-sm" data-event-detail="' +
+                esc(event.id) + '">' + esc(t('cal.info')) + '</button>' + eventCta(event, status) + '</div></article>';
         }).join('');
 
-        grid.querySelectorAll('[data-event-detail]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const item = EVENTS_DATA.find(x => x.id === btn.dataset.eventDetail);
-                if (item) openEventModal(item);
+        grid.querySelectorAll('[data-event-detail]').forEach(button => {
+            button.addEventListener('click', () => {
+                const event = eventItems.find(item => item.id === button.dataset.eventDetail);
+                if (event) openEventModal(event);
             });
         });
     }
 
-    function openEventModal(ev) {
-        const status = eventStatus(ev);
-        const highlightsArr = ev.highlights ? (ev.highlights[lang] || ev.highlights.ms || ev.highlights) : null;
-        const highlightsHtml = Array.isArray(highlightsArr) ? highlightsArr.map(h => '<li>' + esc(h) + '</li>').join('') : '';
+    function openEventModal(event) {
+        if (!caseBody || !modal) return;
+        const status = eventStatus(event, malaysiaDate());
+        const highlights = loc(event.highlights);
+        const info = (key, value) => value ? caseSection(t(key), '<p>' + esc(value) + '</p>') : '';
+        const cta = eventCta(event, status);
+        const content = '<span class="case-kicker mono" data-modal-event="' + esc(event.id) + '">' + esc(t('cal.status.' + status)) + ' · ' + esc(eventDate(event)) + '</span>' +
+            '<h2 id="caseTitle" class="case-title">' + esc(loc(event.title)) + '</h2>' +
+            eventPoster(event, true) + info('cal.time', event.time) + info('cal.venue', loc(event.venue) || loc(event.location)) +
+            info('cal.audience', loc(event.targetAudience)) +
+            (Array.isArray(highlights) && highlights.length ? caseSection(t('cal.highlights'), '<ul>' +
+                highlights.map(value => '<li>' + esc(value) + '</li>').join('') + '</ul>') : '') +
+            (cta ? '<div class="case-links">' + cta + '</div>' : '');
 
-        openModal(
-            '<span class="case-kicker mono">' + esc(String(ev.type || '').toUpperCase()) + ' · ' + esc(t('cal.status.' + status)) + '</span>' +
-            '<h2 id="caseTitle" class="case-title">' + esc(loc(ev.title)) + '</h2>' +
-            '<p class="case-tagline">' + esc(loc(ev.summary)) + '</p>' +
-            caseSection(t('cal.time'), '<p>' + esc(loc(ev.displayDate)) + ' · ' + esc(ev.time) + '</p>') +
-            caseSection(t('cal.venue'), '<p>' + esc(loc(ev.venue)) + '</p>') +
-            caseSection(t('cal.audience'), '<p>' + esc(loc(ev.targetAudience)) + '</p>') +
-            (highlightsHtml ? caseSection(t('cal.highlights'), '<ul>' + highlightsHtml + '</ul>') : '') +
-            (ev.registrationUrl && status !== 'completed'
-                ? '<div class="case-links"><a class="btn btn-solid" href="' + esc(ev.registrationUrl) + '" target="_blank" rel="noopener">' + t('cal.register') + ' ' + ICON_EXT + '</a></div>'
-                : '')
-        );
+        if (typeof openModal === 'function') {
+            openModal(content);
+            return;
+        }
+        caseBody.innerHTML = content;
+        lastFocus = document.activeElement;
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        modal.querySelector('.case-close').focus();
     }
 
-    /* ---------- blog & artikel ---------- */
+    async function loadEvents() {
+        if (eventsRequest) return;
+        eventsRequest = fetch(window.EVENTS_API, { signal: AbortSignal.timeout(10000) });
+        try {
+            const response = await eventsRequest;
+            if (!response.ok) throw new Error('events');
+            const { events } = await response.json();
+            if (!Array.isArray(events)) throw new Error('events');
+            if (eventsState === 'ready' && JSON.stringify(events) === JSON.stringify(eventItems)) return;
+            eventItems = events;
+            eventsState = 'ready';
+        } catch {
+            if (eventsState === 'ready') return;
+            eventsState = 'unavailable';
+        } finally {
+            eventsRequest = null;
+        }
+        renderEvents();
+        injectEventJsonLd();
+    }
+
+    function injectEventJsonLd() {
+        document.getElementById('eventJsonLd')?.remove();
+        if (!eventItems.length) return;
+        const script = document.createElement('script');
+        script.id = 'eventJsonLd';
+        script.type = 'application/ld+json';
+        script.textContent = JSON.stringify(eventItems.map(event => ({
+            '@context': 'https://schema.org',
+            '@type': 'Event',
+            name: loc(event.title),
+            description: loc(event.summary) || undefined,
+            startDate: event.date,
+            endDate: event.endDate || event.date,
+            image: posterUrl(event) || undefined,
+            location: loc(event.venue) || loc(event.location) ? {
+                '@type': 'Place', name: loc(event.location) || loc(event.venue), address: loc(event.venue) || loc(event.location)
+            } : undefined,
+            organizer: { '@type': 'Organization', name: event.organizer || 'Cikgu KB', url: 'https://cikgukb.my/' }
+        })));
+        document.head.appendChild(script);
+    }
+
     let blogCategory = 'all';
     let blogSearchTerm = '';
 
@@ -683,39 +750,6 @@
 
     /* ---------- JSON-LD dinamik untuk SEO & AI ---------- */
     function injectDynamicJsonLd() {
-        if (HAS.events && document.getElementById('eventsGrid')) {
-            const eventSchemas = EVENTS_DATA.map(ev => ({
-                "@context": "https://schema.org",
-                "@type": "EducationEvent",
-                "name": loc(ev.title),
-                "startDate": ev.date,
-                "endDate": ev.endDate || ev.date,
-                "eventStatus": "https://schema.org/EventScheduled",
-                "eventAttendanceMode": (ev.venue && ev.venue.ms && (ev.venue.ms.toLowerCase().includes('talian') || ev.venue.ms.toLowerCase().includes('hybrid'))) ? "https://schema.org/MixedEventAttendanceMode" : "https://schema.org/OfflineEventAttendanceMode",
-                "location": {
-                    "@type": "Place",
-                    "name": loc(ev.venue),
-                    "address": loc(ev.location)
-                },
-                "organizer": {
-                    "@type": "Organization",
-                    "name": ev.organizer,
-                    "url": "https://cikgukb.my/"
-                },
-                "performer": {
-                    "@type": "Person",
-                    "name": "Kamarul Bahareen (Cikgu KB)",
-                    "url": "https://cikgukb.my/"
-                },
-                "description": loc(ev.summary)
-            }));
-
-            const eventScript = document.createElement('script');
-            eventScript.type = 'application/ld+json';
-            eventScript.text = JSON.stringify(eventSchemas);
-            document.head.appendChild(eventScript);
-        }
-
         if (HAS.blog && document.getElementById('blogGrid')) {
             const blogSchemas = BLOG_DATA.map(b => ({
                 "@context": "https://schema.org",
@@ -796,6 +830,30 @@
     });
 
     applyLanguage(lang);
+    if (document.getElementById('eventsGrid')) {
+        loadEvents();
+        function updateEventDay() {
+            if (renderedEventDay === malaysiaDate()) return;
+            const focused = document.activeElement?.dataset.eventDetail;
+            renderEvents();
+            if (focused) {
+                document.querySelectorAll('[data-event-detail]').forEach(button => {
+                    if (button.dataset.eventDetail === focused) button.focus();
+                });
+            }
+            const openEvent = modal?.querySelector('[data-modal-event]');
+            const item = openEvent && eventItems.find(event => event.id === openEvent.dataset.modalEvent);
+            if (item && eventStatus(item, renderedEventDay) === 'completed') {
+                modal.querySelector('.case-links')?.remove();
+                openEvent.textContent = t('cal.status.completed') + ' · ' + eventDate(item);
+            }
+        }
+        window.setInterval(updateEventDay, 30000);
+        window.addEventListener('focus', () => {
+            updateEventDay();
+            loadEvents();
+        });
+    }
     initReveals();
     initCounters();
     injectDynamicJsonLd();

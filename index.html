@@ -45,7 +45,7 @@
 
     <script>document.documentElement.classList.add('js');</script>
     <link rel="preload" as="image" href="assets/img/portrait-hero.webp" type="image/webp" media="(min-width: 861px)">
-    <link rel="stylesheet" href="css/main.css?v=20261121">
+    <link rel="stylesheet" href="css/main.css?v=20261207">
 
     <!-- Microsoft Clarity -->
     <script type="text/javascript">
@@ -129,6 +129,7 @@
             </a>
             <ul class="nav-links" id="navLinks">
                 <li><a href="#tentang" data-i18n="nav.about">Tentang</a></li>
+                <li><a href="#kalendar" data-i18n="nav.calendar">Acara</a></li>
                 <li><a href="#solusi" data-i18n="nav.solutions">Solusi</a></li>
                 <li><a href="#projek" data-i18n="nav.projects">Projek</a></li>
                 <li><a href="#latihan" data-i18n="nav.training">Latihan</a></li>
@@ -436,7 +437,7 @@
         </section>
 
         <!-- ===================== 06 KALENDAR ACARA ===================== -->
-        <section id="kalendar" class="section calendar" data-nav="latihan">
+        <section id="kalendar" class="section calendar" data-nav="kalendar">
             <div class="container">
                 <div class="section-head reveal">
                     <p class="kicker mono" data-i18n="cal.kicker">06 — Kalendar Acara</p>
@@ -448,7 +449,7 @@
                     <p data-i18n="cal.emptyText"><strong>Tiada program terbuka dijadualkan buat masa ini.</strong> Kebanyakan sesi dijalankan secara dalaman untuk organisasi — tarikh dan modul disusun ikut keperluan pasukan anda.</p>
                     <a href="#hubungi" class="btn btn-solid btn-sm" data-enquiry="training" data-i18n="cal.emptyCta">Minta Sesi Dalaman</a>
                 </div>
-                <div id="eventsGrid" class="events-list"></div>
+                <div id="eventsGrid"></div>
             </div>
         </section>
 
@@ -615,10 +616,10 @@
                 <h3 class="mini-title mono" data-i18n="footer.nav">Navigasi</h3>
                 <ul>
                     <li><a href="#tentang" data-i18n="nav.about">Tentang</a></li>
+                    <li><a href="#kalendar" data-i18n="nav.calendar">Acara</a></li>
                     <li><a href="#rangka" data-i18n="nav.framework">Rangka Kerja</a></li>
                     <li><a href="#solusi" data-i18n="nav.solutions">Solusi</a></li>
                     <li><a href="#latihan" data-i18n="nav.training">Latihan</a></li>
-                    <li><a href="#kalendar" data-i18n="nav.calendar">Kalendar</a></li>
                     <li><a href="#buku" data-i18n="nav.book">Buku & Media</a></li>
                 </ul>
             </nav>
@@ -665,12 +666,12 @@
         </div>
     </div>
 
-    <script src="js/i18n.js?v=20261121"></script>
+    <script src="js/i18n.js?v=20261207"></script>
     <script src="js/projects-data.js?v=20260720"></script>
-    <script src="js/events-data.js?v=20260720"></script>
+    <script src="js/events-config.js?v=20261207"></script>
     <script src="js/blog-data.js?v=20261001-1108"></script>
     <script src="js/testimonials-data.js?v=20261121"></script>
-    <script src="js/main.js?v=20261121"></script>
+    <script src="js/main.js?v=20261207"></script>
 </body>
 
 </html>

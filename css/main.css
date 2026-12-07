@@ -1079,3 +1079,35 @@ h3 { letter-spacing: -0.01em; line-height: 1.2; }
     .skill-list li { border-color: #bbb; }
     a { color: inherit; }
 }
+
+/* Acara */
+#eventsGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-5);
+    margin-top: var(--s-6);
+}
+#eventsGrid .event-card {
+    padding: var(--s-5);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--white);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    overflow-wrap: anywhere;
+}
+#eventsGrid .event-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: .6rem; }
+#eventsGrid .event-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+#eventsGrid .event-meta-list, #eventsGrid .event-summary { display: block; white-space: pre-line; }
+.event-card .event-poster {
+    display: block;
+    width: 100%;
+    height: clamp(14rem, 34vw, 25rem);
+    object-fit: contain;
+    background: var(--paper-2);
+    border-radius: var(--radius);
+}
+.event-poster-link { display: block; margin-block: var(--s-4); }
+.event-poster-link .event-poster { display: block; width: auto; max-width: 100%; margin-inline: auto; }
+@media (max-width: 750px) { #eventsGrid { grid-template-columns: minmax(0, 1fr); } }
