@@ -13,6 +13,47 @@
 
 const FEATURED_PROJECTS = [
     {
+        id: 'slash-prompting',
+        name: 'Slash Prompting — Product Showcase',
+        tagline: {
+            ms: 'Panduan latihan ChatGPT untuk menghasilkan pelbagai visual pemasaran daripada satu gambar produk.',
+            en: 'A hands-on ChatGPT guide to creating multiple marketing visuals from one product photo.'
+        },
+        category: { ms: 'AI & Latihan', en: 'AI & Training' },
+        tech: ['ChatGPT'],
+        status: 'live',
+        image: 'assets/img/projects/slash-prompting.webp',
+        imageAlt: { ms: 'Paparan panduan Slash Prompting untuk visual produk', en: 'The Slash Prompting guide for product visuals' },
+        repo: '',
+        demo: 'https://cikgukb-slash-prompting.cikgukb.chatgpt.site/',
+        caseStudy: {
+            problem: {
+                ms: 'Peserta latihan memerlukan cara untuk mencuba beberapa sudut dan gaya visual pemasaran daripada gambar produk yang sama.',
+                en: 'Workshop participants need a way to explore several marketing angles and styles using the same product photo.'
+            },
+            audience: {
+                ms: 'Peserta latihan AI yang mahu berlatih menghasilkan visual pemasaran produk dengan ChatGPT.',
+                en: 'AI workshop participants who want to practise creating product visuals with ChatGPT.'
+            },
+            solution: {
+                ms: 'Panduan ini menunjukkan cara menggunakan foto rujukan dan satu prompt induk, kemudian mencuba arahan pendek dalam perbualan ChatGPT yang sama.',
+                en: 'The guide shows how to use a reference photo and a master prompt, then try short instructions in the same ChatGPT conversation.'
+            },
+            features: {
+                ms: ['Contoh gambar minyak wangi sebagai rujukan', 'Contoh prompt induk dan arahan seperti /close up', 'Senarai arahan untuk mencuba variasi visual'],
+                en: ['A perfume product photo as a reference', 'A sample master prompt and commands such as /close up', 'A list of commands for trying visual variations']
+            },
+            value: {
+                ms: 'Peserta boleh ulang latihan menggunakan gambar produk sendiri selepas bengkel.',
+                en: 'Participants can repeat the exercise with their own product photos after the workshop.'
+            },
+            statusNote: {
+                ms: 'Panduan tersedia dalam Bahasa Melayu.',
+                en: 'The guide is available in Bahasa Melayu.'
+            }
+        }
+    },
+    {
         id: 'noir-skincare',
         name: 'NOIR — Analisis Skincare AI',
         tagline: {
