@@ -6,7 +6,8 @@
 
 const I18N = {
     ms: {
-        'meta.description': 'Kamarul Bahareen (Cikgu KB) — Arkitek Marketing Solutions. Membantu organisasi dan usahawan merancang strategi, membina sistem digital dan menggunakan AI untuk menggerakkan pemasaran dengan lebih tersusun.',
+        'meta.title.home': 'Cikgu KB | Latihan AI & Pemasaran Digital di Malaysia',
+        'meta.description': 'Kamarul Bahareen (Cikgu KB), jurulatih bertauliah HRD Corp, menyediakan latihan AI, konsultasi pemasaran digital dan automasi untuk organisasi dan usahawan.',
 
         'nav.about': 'Tentang',
         'nav.framework': 'Rangka Kerja',
@@ -23,7 +24,7 @@ const I18N = {
         'hero.kicker': 'Kamarul Bahareen · Cikgu KB',
         'hero.role': 'Arkitek Marketing Solutions',
         'hero.title': 'Merancang strategi. Membina sistem. <em>Menggerakkan pemasaran.</em>',
-        'hero.lead': 'Saya membantu organisasi dan usahawan merancang strategi pemasaran, membina sistem digital dan menggunakan AI dengan cara yang tersusun — daripada pelan di atas kertas sehingga pasukan yang mampu menggerakkannya.',
+        'hero.lead': 'Saya Kamarul Bahareen, jurulatih bertauliah HRD Corp. Saya membantu usahawan dan organisasi di Malaysia menggunakan AI untuk merancang kempen, menghasilkan kandungan dan mengurus pemasaran digital.',
         'hero.cta1': 'Bincangkan Projek',
         'hero.cta2': 'Lihat Hasil Kerja',
         'hero.imgcaption': 'Trainer Marketing Consultant · KB Beyond Creative Sdn Bhd',
@@ -106,7 +107,7 @@ const I18N = {
         'case.cta': 'Bincangkan projek seperti ini',
 
         'train.kicker': '05 — Latihan',
-        'train.title': 'Latihan yang pulang ke pejabat dengan sistem, bukan sekadar nota.',
+        'train.title': 'Latihan AI dan pemasaran digital untuk pasukan anda.',
         'train.lead': 'Setiap program bersifat hands-on: peserta membina prompt, kandungan atau aliran kerja sebenar untuk organisasi mereka sebelum sesi tamat.',
         'train.topicsTitle': 'Topik yang saya sampaikan',
         'train.t1': 'AI Marketing & AI Content Marketing',
@@ -148,14 +149,18 @@ const I18N = {
         'cal.status.completed': 'Selesai',
 
         'blog.kicker': '07 — Blog & Artikel',
-        'blog.title': 'Pemikiran, panduan & analisis praktikal AI dan pemasaran.',
-        'blog.lead': 'Koleksi penulisan mengenai aplikasi AI, automasi perniagaan, dan strategi pertumbuhan untuk usahawan serta organisasi.',
+        'blog.title': 'Artikel AI dan pemasaran digital.',
+        'blog.lead': 'Belajar menulis prompt, merancang kempen dan mengautomasikan kerja pemasaran melalui contoh yang boleh anda cuba sendiri.',
         'blog.filter.all': 'Semua',
         'blog.filter.ai': 'AI & Prompt',
         'blog.filter.marketing': 'Pemasaran',
         'blog.filter.automation': 'Automasi',
         'blog.filter.strategy': 'Strategi',
         'blog.readMore': 'Baca Artikel',
+        'blog.related': 'Bacaan seterusnya',
+        'train.more': 'Lihat contoh bengkel dan hasil latihan',
+        'blog.training': 'Terokai latihan AI dan pemasaran digital',
+        'article.back': 'Semua artikel',
         'blog.by': 'Oleh',
         'blog.share': 'Kongsi Artikel',
 
@@ -194,19 +199,21 @@ const I18N = {
         'nav.home': 'Utama',
         'hero.cta3': 'Personal Coaching',
 
-        'meta.title.profil': 'Profil Profesional — Kamarul Bahareen (Cikgu KB)',
-        'meta.description.profil': 'Profil profesional Kamarul Bahareen (Cikgu KB): HRD Corp Accredited Trainer, 20+ tahun pengalaman, rekod latihan MDEC eUsahawan, program latihan, kelayakan dan galeri sesi.',
-        'meta.title.projek': 'Projek & Arkib — Kamarul Bahareen (Cikgu KB)',
-        'meta.description.projek': 'Koleksi penuh projek digital Cikgu KB: aplikasi AI, alat pemasaran, laman web industri, automasi dan eksperimen — dengan kajian kes dan demo langsung.',
-        'meta.title.blog': 'Blog & Artikel AI — Kamarul Bahareen (Cikgu KB)',
-        'meta.description.blog': 'Koleksi artikel, panduan AI prompting, automasi perniagaan, dan strategi pemasaran digital oleh Kamarul Bahareen (Cikgu KB). Artikel berkualiti dalam Bahasa Melayu.',
+        'meta.title.latihan': 'Latihan AI & Pemasaran Digital di Malaysia | Cikgu KB',
+        'meta.description.latihan': 'Pilih bengkel ChatGPT untuk kerja pejabat, kandungan AI atau pemasaran digital bersama Cikgu KB. Untuk agensi kerajaan, syarikat dan kumpulan usahawan.',
+        'meta.title.profil': 'Kamarul Bahareen (Cikgu KB) | Jurulatih AI & Pemasaran Digital',
+        'meta.description.profil': 'Kenali Kamarul Bahareen Bin Kamarudin, jurulatih bertauliah HRD Corp. Lihat pengalaman, kelayakan, rekod latihan MDEC eUsahawan dan galeri bengkel.',
+        'meta.title.projek': 'Projek AI, Automasi & Aplikasi Web | Cikgu KB',
+        'meta.description.projek': 'Terokai projek digital Cikgu KB, termasuk AI Sales Kit, Slash Prompting dan alat pemasaran untuk usahawan. Lihat kajian kes, teknologi dan demo projek.',
+        'meta.title.blog': 'Artikel AI, Automasi & Pemasaran Digital | Blog Cikgu KB',
+        'meta.description.blog': 'Baca panduan ChatGPT, contoh prompt AI, strategi pemasaran digital dan automasi perniagaan dalam Bahasa Melayu untuk usahawan dan pasukan pemasaran.',
 
         'proj.viewAll': 'Lihat Semua Projek',
         'proj.teaserLead': 'Selain projek pilihan di atas, ada {n} lagi alat, laman dan eksperimen dalam arkib. Pilih kategori untuk terus ke bahagian yang anda mahu.',
         'proj.empty': 'Tiada projek sepadan dengan carian ini. Cuba kata kunci lain atau tukar kategori.',
         'proj.railHint': 'Leret ke kiri untuk projek seterusnya →',
         'projpage.kicker': 'Projek & Arkib',
-        'projpage.title': 'Semua yang saya bina, <em>dalam satu tempat.</em>',
+        'projpage.title': 'Projek AI, automasi dan <em>aplikasi web.</em>',
         'projpage.lead': 'Projek pilihan dengan kajian kes penuh, diikuti arkib alat, laman dan eksperimen yang boleh ditapis mengikut kategori.',
         'projpage.featured': 'Projek pilihan',
         'projpage.cta': 'Ada projek yang serupa dalam fikiran?',
@@ -332,6 +339,7 @@ const I18N = {
     },
 
     en: {
+        'meta.title.home': 'Cikgu KB | AI & Digital Marketing Training in Malaysia',
         'meta.description': 'Kamarul Bahareen (Cikgu KB) — Marketing Solutions Architect. Helping organisations and entrepreneurs design strategy, build digital systems and use AI to move marketing in a structured way.',
 
         'nav.about': 'About',
@@ -482,6 +490,10 @@ const I18N = {
         'blog.filter.automation': 'Automation',
         'blog.filter.strategy': 'Strategy',
         'blog.readMore': 'Read Article',
+        'blog.related': 'Read next',
+        'train.more': 'Explore workshops and learning outcomes',
+        'blog.training': 'Explore AI and digital marketing training',
+        'article.back': 'All articles',
         'blog.by': 'By',
         'blog.share': 'Share Article',
 
@@ -520,6 +532,8 @@ const I18N = {
         'nav.home': 'Home',
         'hero.cta3': 'Personal Coaching',
 
+        'meta.title.latihan': 'AI and Digital Marketing Training in Malaysia | Cikgu KB',
+        'meta.description.latihan': 'Explore hands-on workshops on ChatGPT, AI content and digital marketing for government agencies, companies and entrepreneurs in Malaysia.',
         'meta.title.profil': 'Professional Profile — Kamarul Bahareen (Cikgu KB)',
         'meta.description.profil': 'Professional profile of Kamarul Bahareen (Cikgu KB): HRD Corp Accredited Trainer, 20+ years of experience, MDEC eUsahawan training record, programmes, credentials and session gallery.',
         'meta.title.projek': 'Projects & Archive — Kamarul Bahareen (Cikgu KB)',

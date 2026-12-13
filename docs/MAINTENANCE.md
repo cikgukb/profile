@@ -110,3 +110,22 @@ dengan kebenaran bertulis.
 Acara dibaca dari `js/events-data.js`. Acara yang tarikh tamatnya sudah lepas dilabel
 "Selesai" secara automatik walaupun `status` belum dikemas kini. Jika tiada acara akan
 datang, laman memaparkan jemputan untuk meminta sesi dalaman.
+
+## Halaman artikel dan carian
+
+Terbitkan melalui tab blog dalam panel admin untuk mengemas kini data, senarai, halaman artikel dan sitemap dalam satu commit. Selepas terbit, pastikan pautan artikel baharu boleh dibuka di luar panel. Pautan lama berbentuk `blog.html#slug` masih berfungsi selagi slug dikekalkan.
+
+Jika mengubah fail secara manual, jalankan arahan berikut dari akar repositori sebelum menghantar perubahan. Gunakan Node.js 22 dan Python 3.
+
+```
+node scripts/build-projects.mjs
+node scripts/build-blog.mjs
+node --test scripts/blog.test.mjs
+python scripts/check-seo.py
+```
+
+Sumber projek ialah `js/projects-data.js`. Sumber artikel ialah `js/blog-data.js`. Kekalkan penanda HTML untuk senarai dalam halaman utama, blog dan projek. Penjana artikel mengambil navigasi, CSS, analitik dan pengaki daripada `blog.html`. Jangan ubah salinan terjana dalam `artikel/` secara individu. Semak pautan daripada halaman latihan sebelum menukar slug atau menarik balik artikel.
+
+Selepas GitHub Pages selesai diterbitkan, jalankan `python scripts/check-seo.py --live`. Pastikan sitemap di Search Console ialah `https://cikgukb.my/sitemap.xml`. Gunakan URL Inspection pada satu artikel untuk menyemak paparan Google.
+
+Cloudflare Worker `cikgukb-https` mengalihkan HTTP ke HTTPS bagi domain utama dan www. Konfigurasi berasingan di `backend/wrangler.https.jsonc`. Kemas kini artikel tidak memerlukan sebarang perubahan Worker.

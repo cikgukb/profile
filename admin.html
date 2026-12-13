@@ -48,7 +48,7 @@
         <header class="event-admin-head">
             <h1>Pengurusan Acara</h1>
             <nav aria-label="Portal admin">
-                <a class="btn btn-line btn-sm" href="index.html#kalendar">Lihat Acara</a>
+                <a class="btn btn-line btn-sm" href="/#kalendar">Lihat Acara</a>
                 <a class="btn btn-line btn-sm" href="#blog-admin">Pengurusan Blog</a>
             </nav>
         </header>
@@ -132,7 +132,7 @@
                 <h1 style="font-family:var(--font-display); font-size:2rem;">Pengurusan Blog</h1>
             </div>
             <div style="display:flex; gap:0.5rem;">
-                <a href="index.html" class="btn btn-line btn-sm" target="_blank">Lihat Laman Utama ↗</a>
+                <a href="/" class="btn btn-line btn-sm" target="_blank">Lihat Laman Utama ↗</a>
                 <a href="#acara-admin" class="btn btn-line btn-sm">Pengurusan Acara</a>
                 <button type="button" class="btn btn-line btn-sm" onclick="logoutAdmin()">Log Keluar</button>
             </div>
@@ -186,7 +186,7 @@
                         <label>Tajuk Artikel (EN): <input type="text" id="blTitleEn"></label>
                     </div>
                     <div class="admin-grid">
-                        <label>Slug URL: <input type="text" id="blSlug" placeholder="panduan-ai-sme" required></label>
+                        <label>Slug URL: <input type="text" id="blSlug" pattern="[a-z0-9]+(-[a-z0-9]+)*" title="Gunakan huruf kecil, nombor dan tanda sempang." placeholder="panduan-ai-sme" required></label>
                         <label>Kategori:
                             <select id="blCategory">
                                 <option value="ai">AI & Prompt</option>
@@ -220,7 +220,7 @@
         <!-- GLOBAL COMMIT BAR -->
         <div class="admin-card" style="background:#14181D; color:white;">
             <h3 style="color:#7BF1A8; margin-bottom:0.5rem;">🚀 Simpan & Hantar Terus ke GitHub Pages</h3>
-            <p style="font-size:0.9rem; color:#A0AEC0; margin-bottom:1rem;">Klik butang di bawah untuk mengemaskini fail <code>js/blog-data.js</code> secara terus ke repositori GitHub anda.</p>
+            <p style="font-size:0.9rem; color:#A0AEC0; margin-bottom:1rem;">Terbitkan perubahan blog, halaman artikel dan sitemap bersama-sama di GitHub.</p>
             
             <div style="display:flex; gap:1rem; flex-wrap:wrap;">
                 <button type="button" class="btn btn-solid" style="background:#7BF1A8; color:#14181D;" onclick="commitToGitHub()">Push Updates to GitHub API 🚀</button>
@@ -235,11 +235,12 @@
     <script src="js/i18n.js?v=20260720"></script>
     <script src="js/events-config.js?v=20261207"></script>
     <script src="js/events-admin.js?v=20261207"></script>
-    <script src="js/blog-data.js?v=20260720"></script>
+    <script src="js/blog-data.js?v=20261214"></script>
 
     <script>
         const DEFAULT_PASS = '202688';
         let currentBlog = [...(typeof BLOG_DATA !== 'undefined' ? BLOG_DATA : [])];
+        let publishedBlog = currentBlog.slice();
         let quill;
 
         let blogSignedIn = false;
@@ -366,7 +367,13 @@
                 content: { ms: document.getElementById('blContMs').value, en: document.getElementById('blContMs').value }
             };
 
-            if (idx !== '') { currentBlog[Number(idx)] = item; } else { currentBlog.unshift(item); }
+            if (idx !== '') {
+                const prev = currentBlog[Number(idx)];
+                for (const key of ['content', 'excerpt', 'readTime']) {
+                    if (prev[key]?.en && prev[key].en !== prev[key].ms) item[key].en = prev[key].en;
+                }
+                currentBlog[Number(idx)] = item;
+            } else { currentBlog.unshift(item); }
             renderBlogTable();
             resetBlogForm();
             alert('Artikel disimpan dalam draf!');
@@ -405,26 +412,11 @@ const BLOG_DATA = ${JSON.stringify(currentBlog, null, 4)};\n`;
             }
 
             try {
-                const getBl = await fetch('https://api.github.com/repos/cikgukb/profile/contents/js/blog-data.js', {
-                    headers: { 'Authorization': `Bearer ${pat}` }
-                });
-                const blData = await getBl.json();
-                const blSha = blData.sha;
-
-                consoleEl.textContent += '💾 Memuat naik js/blog-data.js yang baru...\n';
-                const blContent = btoa(unescape(encodeURIComponent(generateBlogJs())));
-                const putBl = await fetch('https://api.github.com/repos/cikgukb/profile/contents/js/blog-data.js', {
-                    method: 'PUT',
-                    headers: { 'Authorization': `Bearer ${pat}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        message: 'cms: update blog-data.js via admin portal',
-                        content: blContent,
-                        sha: blSha,
-                        branch: 'main'
-                    })
-                });
-
-                if (!putBl.ok) throw new Error('Gagal mengemas kini blog-data.js');
+                const { publishBlog } = await import('./js/publish-blog.mjs?v=20261214');
+                const draft = currentBlog.slice();
+                consoleEl.textContent += 'Menjana halaman artikel dan sitemap...\n';
+                await publishBlog(pat, publishedBlog, draft, generateBlogJs());
+                publishedBlog = draft;
 
                 consoleEl.textContent += '✅ BERJAYA! Perubahan telah di-commit ke GitHub branch main.\nGitHub Pages akan mengemas kini laman web anda secara automatik dalam 1-2 minit.';
                 alert('Berjaya di-commit ke GitHub Pages!');

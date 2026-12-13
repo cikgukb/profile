@@ -4,7 +4,6 @@
    Bergantung pada: js/i18n.js (I18N). Data lain adalah pilihan —
    setiap fungsi render menyemak dahulu sama ada elemen & datanya wujud:
      js/projects-data.js      FEATURED_PROJECTS, ARCHIVE_PROJECTS, ARCHIVE_CATEGORIES
-     js/blog-data.js          BLOG_DATA
      js/testimonials-data.js  TESTIMONIALS
    ============================================================ */
 
@@ -20,13 +19,8 @@
 
     const HAS = {
         projects: typeof FEATURED_PROJECTS !== 'undefined' && typeof ARCHIVE_PROJECTS !== 'undefined',
-        blog: typeof BLOG_DATA !== 'undefined' && Array.isArray(BLOG_DATA),
+        blog: !!document.getElementById('blogGrid'),
         testimonials: typeof TESTIMONIALS !== 'undefined' && Array.isArray(TESTIMONIALS) && TESTIMONIALS.length > 0
-    };
-
-    const MONTHS = {
-        ms: ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis'],
-        en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     };
 
     function getSavedLang() {
@@ -38,7 +32,7 @@
 
     function getInitialCat() {
         try {
-            const cat = new URLSearchParams(window.location.search).get('cat');
+            const cat = new URLSearchParams(window.location.search).get('cat') || location.hash.match(/^#arkib-([a-z-]+)$/)?.[1];
             if (cat && typeof ARCHIVE_CATEGORIES !== 'undefined' && ARCHIVE_CATEGORIES.some(c => c.id === cat)) return cat;
         } catch (e) { /* URL tidak disokong */ }
         return 'all';
@@ -56,18 +50,6 @@
     const esc = s => String(s).replace(/[&<>"']/g, c => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[c]));
-
-    // '2026-10-01' → { day: '1', month: 'Okt', year: '2026' } tanpa anjakan zon masa
-    function dateParts(iso) {
-        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
-        if (!m) return null;
-        return { day: String(Number(m[3])), month: MONTHS[lang][Number(m[2]) - 1], year: m[1] };
-    }
-
-    function formatDate(iso) {
-        const d = dateParts(iso);
-        return d ? d.day + ' ' + d.month + ' ' + d.year : (iso || '');
-    }
 
     /* ---------- bahasa ---------- */
     function applyLanguage(next) {
@@ -89,7 +71,7 @@
         // setiap halaman ada meta & tajuk sendiri (kunci: meta.description.<page>, meta.title.<page>)
         const metaKey = 'meta.description.' + PAGE;
         const meta = document.querySelector('meta[name="description"]');
-        if (meta) meta.setAttribute('content', I18N.ms[metaKey] ? t(metaKey) : t('meta.description'));
+        if (meta && PAGE !== 'article') meta.setAttribute('content', I18N.ms[metaKey] ? t(metaKey) : t('meta.description'));
         const titleKey = 'meta.title.' + PAGE;
         if (I18N.ms[titleKey]) document.title = t(titleKey);
 
@@ -106,6 +88,7 @@
         renderEventsFilter();
         renderEvents();
         injectEventJsonLd();
+        translateContent();
         renderBlogFilter();
         renderBlog();
         renderTestimonials();
@@ -113,18 +96,15 @@
 
     /* ---------- ikon SVG ---------- */
     const ICON_EXT = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const ICON_CLOCK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>';
-    const ICON_PIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
-    /* ---------- modal (kajian kes, butiran acara, pembaca artikel) ---------- */
+    /* ---------- modal (kajian kes, butiran acara) ---------- */
     const modal = document.getElementById('caseModal');
     const caseBody = document.getElementById('caseBody');
     let lastFocus = null;
 
-    function openModal(html, variant) {
+    function openModal(html) {
         if (!modal || !caseBody) return;
         caseBody.innerHTML = html;
-        modal.classList.toggle('is-article', variant === 'article');
         lastFocus = document.activeElement;
         modal.hidden = false;
         document.body.classList.add('modal-open');
@@ -210,7 +190,7 @@
         const demo = p.demo
             ? '<a class="btn btn-solid" href="' + esc(p.demo) + '" target="_blank" rel="noopener">' + t('proj.demo') + ' ' + ICON_EXT + '</a>'
             : '';
-        const contactHref = document.getElementById('hubungi') ? '#hubungi' : 'index.html#hubungi';
+        const contactHref = document.getElementById('hubungi') ? '#hubungi' : '/#hubungi';
 
         openModal(
             '<span class="case-kicker mono">' + esc(loc(p.category)) + ' · ' + esc(statusLabel(p.status)) + '</span>' +
@@ -303,7 +283,7 @@
         root.innerHTML = ARCHIVE_CATEGORIES.filter(c => c.id !== 'all').map(c => {
             const n = ARCHIVE_PROJECTS.filter(p => p.cat === c.id).length;
             if (!n) return '';
-            return '<a class="chip" href="projek.html?cat=' + encodeURIComponent(c.id) + '#arkib">' +
+            return '<a class="chip" href="projek.html#arkib-' + encodeURIComponent(c.id) + '">' +
                 esc(loc(c.label)) + '<span class="chip-count">' + n + '</span></a>';
         }).join('');
     }
@@ -550,16 +530,14 @@
         grid.innerHTML = events.map(event => {
             const status = eventStatus(event, today);
             const location = loc(event.location);
-            return '<article id="acara-' + esc(event.id) + '" tabindex="-1" class="event-card" itemscope itemtype="https://schema.org/Event">' +
-                '<meta itemprop="startDate" content="' + esc(event.date) + '">' +
-                '<meta itemprop="endDate" content="' + esc(event.endDate || event.date) + '">' +
+            return '<article id="acara-' + esc(event.id) + '" tabindex="-1" class="event-card">' +
                 eventPoster(event) +
                 '<div class="event-top">' +
                 '<time class="event-date-badge" datetime="' + esc(event.date) + '">' + esc(eventDate(event)) + '</time>' +
                 '<span class="event-status-tag is-' + status + '">' + esc(t('cal.status.' + status)) + '</span></div>' +
-                '<h3 class="event-title" itemprop="name">' + esc(loc(event.title)) + '</h3>' +
+                '<h3 class="event-title">' + esc(loc(event.title)) + '</h3>' +
                 (event.time || location ? '<p class="event-meta-list">' + esc([event.time, location].filter(Boolean).join(' · ')) + '</p>' : '') +
-                (loc(event.summary) ? '<p class="event-summary" itemprop="description">' + esc(loc(event.summary)) + '</p>' : '') +
+                (loc(event.summary) ? '<p class="event-summary">' + esc(loc(event.summary)) + '</p>' : '') +
                 '<div class="event-actions"><button type="button" class="btn btn-line btn-sm" data-event-detail="' +
                 esc(event.id) + '">' + esc(t('cal.info')) + '</button>' + eventCta(event, status) + shareEvent(event) + '</div></article>';
         }).join('');
@@ -629,6 +607,8 @@
         script.textContent = JSON.stringify(eventItems.map(event => ({
             '@context': 'https://schema.org',
             '@type': 'Event',
+            '@id': 'https://cikgukb.my/#acara-' + event.id,
+            url: 'https://cikgukb.my/#acara-' + event.id,
             name: loc(event.title),
             description: loc(event.summary) || undefined,
             startDate: event.date,
@@ -671,57 +651,44 @@
         });
     }
 
-    function renderBlog() {
-        const grid = document.getElementById('blogGrid');
-        if (!grid || !HAS.blog) return;
+    // The initial HTML includes all cards and full Malay text without JavaScript.
+    const translatedNodes = [...document.querySelectorAll('[data-en]')].map(el => [el, el.textContent]);
+    const articleBody = document.querySelector('.blog-article-body');
+    const englishBody = document.getElementById('englishBody');
 
-        const term = blogSearchTerm.trim().toLowerCase();
-        let filtered = BLOG_DATA.filter(b => {
-            const matchCat = blogCategory === 'all' || b.category === blogCategory;
-            const titleStr = loc(b.title).toLowerCase();
-            const excStr = loc(b.excerpt).toLowerCase();
-            const tagStr = (b.tags || []).join(' ').toLowerCase();
-            const matchSearch = !term || titleStr.includes(term) || excStr.includes(term) || tagStr.includes(term);
-            return matchCat && matchSearch;
+    function translateContent() {
+        translatedNodes.forEach(([el, ms]) => {
+            el.textContent = lang === 'en' ? el.dataset.en : ms;
         });
-
-        // halaman utama memaparkan beberapa artikel terbaru sahaja (data-limit)
-        const limit = Number(grid.dataset.limit) || 0;
-        if (limit) filtered = filtered.slice(0, limit);
-
-        if (filtered.length === 0) {
-            grid.innerHTML = '<p class="empty-note">' + t('blog.empty') + '</p>';
-            return;
+        if (articleBody && englishBody && articleBody.lang !== lang) {
+            const outgoing = document.createDocumentFragment();
+            outgoing.append(...articleBody.childNodes);
+            articleBody.append(englishBody.content);
+            englishBody.content.append(outgoing);
+            articleBody.lang = lang;
         }
+        if (PAGE === 'article') {
+            const title = document.querySelector('h1').textContent;
+            document.title = title + ' | Cikgu KB';
+            const url = document.querySelector('link[rel="canonical"]').href;
+            document.querySelector('.blog-article-footer .btn-wa').href =
+                'https://wa.me/?text=' + encodeURIComponent(title + '\n' + url);
+        }
+    }
 
-        grid.innerHTML = filtered.map(b => {
-            const catLabel = t('blog.filter.' + b.category) === 'blog.filter.' + b.category ? b.category : t('blog.filter.' + b.category);
-            const coverHtml = b.coverImage
-                ? '<div class="blog-cover"><img src="' + esc(b.coverImage) + '" width="600" height="300" loading="lazy" alt=""></div>'
-                : '<div class="blog-cover"><div class="blog-cover-placeholder" aria-hidden="true"><span class="cover-mark">' + esc(loc(b.title).charAt(0)) + '</span><span class="mono">' + esc(catLabel) + '</span></div></div>';
-
-            return '<article class="blog-card" itemscope itemtype="https://schema.org/BlogPosting">' +
-                coverHtml +
-                '<div class="blog-body">' +
-                '<div class="blog-meta-top">' +
-                '<span class="blog-cat-tag">' + esc(catLabel) + '</span>' +
-                '<span class="blog-read-time">' + esc(loc(b.readTime)) + '</span>' +
-                '</div>' +
-                '<h3 class="blog-title" itemprop="headline">' + esc(loc(b.title)) + '</h3>' +
-                '<p class="blog-excerpt" itemprop="description">' + esc(loc(b.excerpt)) + '</p>' +
-                '<div class="blog-footer">' +
-                '<time class="blog-date" itemprop="datePublished" datetime="' + esc(b.date) + '">' + esc(formatDate(b.date)) + '</time>' +
-                '<button type="button" class="blog-read-btn" data-read-blog="' + esc(b.id) + '">' + t('blog.readMore') + ' ' + ICON_EXT + '</button>' +
-                '</div></div>' +
-                '</article>';
-        }).join('');
-
-        grid.querySelectorAll('[data-read-blog]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const item = BLOG_DATA.find(x => x.id === btn.dataset.readBlog);
-                if (item) openBlogModal(item);
-            });
+    function renderBlog() {
+        if (!HAS.blog) return;
+        const term = blogSearchTerm.trim().toLowerCase();
+        let visible = 0;
+        document.querySelectorAll('#blogGrid .blog-card').forEach(card => {
+            const matchCat = blogCategory === 'all' || card.dataset.category === blogCategory;
+            const search = card.querySelector('.blog-title').textContent + ' ' +
+                card.querySelector('.blog-excerpt').textContent + ' ' + card.dataset.tags;
+            card.hidden = !matchCat || !search.toLowerCase().includes(term);
+            if (!card.hidden) visible++;
         });
+        const empty = document.getElementById('blogEmpty');
+        if (empty) empty.hidden = visible > 0;
     }
 
     const blogSearchInput = document.getElementById('blogSearch');
@@ -732,36 +699,15 @@
         });
     }
 
-    function openBlogModal(post) {
-        const shareUrl = encodeURIComponent('https://cikgukb.my/blog.html#' + post.slug);
-        const shareText = encodeURIComponent(loc(post.title));
-        const catLabel = t('blog.filter.' + post.category) === 'blog.filter.' + post.category ? post.category : t('blog.filter.' + post.category);
-
-        openModal(
-            '<div class="blog-article-content">' +
-            '<div class="blog-article-header">' +
-            '<span class="blog-cat-tag">' + esc(catLabel) + '</span>' +
-            '<h2 id="caseTitle">' + esc(loc(post.title)) + '</h2>' +
-            '<div class="blog-article-meta">' +
-            '<span>' + t('blog.by') + ' <strong>' + esc(post.author) + '</strong></span>' +
-            '<span><time datetime="' + esc(post.date) + '">' + esc(formatDate(post.date)) + '</time></span>' +
-            '<span>' + esc(loc(post.readTime)) + '</span>' +
-            '</div></div>' +
-            '<div class="blog-article-body">' + loc(post.content) + '</div>' +
-            '<div class="blog-article-footer">' +
-            '<a class="btn btn-wa btn-sm" href="https://api.whatsapp.com/send?text=' + shareText + '%20' + shareUrl + '" target="_blank" rel="noopener">' + t('blog.share') + '</a>' +
-            '<div class="tech-row">' + (post.tags || []).map(tag => '<span class="tech-tag">' + esc(tag) + '</span>').join('') + '</div>' +
-            '</div></div>',
-            'article'
-        );
-    }
-
-    // pautan kongsi (…#slug-artikel) membuka terus artikel berkenaan
+    // Previously shared blog.html#slug URLs still lead to the full article.
     function openArticleFromHash() {
-        if (!HAS.blog || !window.location.hash) return;
-        const slug = decodeURIComponent(window.location.hash.slice(1));
-        const post = BLOG_DATA.find(b => b.slug === slug);
-        if (post) openBlogModal(post);
+        if (!HAS.blog || !location.hash) return;
+        let slug;
+        try { slug = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+        const href = '/artikel/' + slug + '.html';
+        if ([...document.querySelectorAll('#blogGrid .blog-title a')].some(a => a.pathname === href)) {
+            location.replace(href);
+        }
     }
 
     /* ---------- testimoni (hanya dipapar jika ada data sah) ---------- */
@@ -779,35 +725,6 @@
             '<span>' + esc([loc(q.role), q.org].filter(Boolean).join(' · ')) + '</span></figcaption>' +
             '</figure>'
         ).join('');
-    }
-
-    /* ---------- JSON-LD dinamik untuk SEO & AI ---------- */
-    function injectDynamicJsonLd() {
-        if (HAS.blog && document.getElementById('blogGrid')) {
-            const blogSchemas = BLOG_DATA.map(b => ({
-                "@context": "https://schema.org",
-                "@type": "BlogPosting",
-                "headline": loc(b.title),
-                "description": loc(b.excerpt),
-                "datePublished": b.date,
-                "author": {
-                    "@type": "Person",
-                    "name": b.author,
-                    "url": "https://cikgukb.my/"
-                },
-                "publisher": {
-                    "@type": "Organization",
-                    "name": "KB Beyond Creative Sdn Bhd",
-                    "url": "https://cikgukb.my/"
-                },
-                "mainEntityOfPage": "https://cikgukb.my/blog.html#" + b.slug
-            }));
-
-            const blogScript = document.createElement('script');
-            blogScript.type = 'application/ld+json';
-            blogScript.text = JSON.stringify(blogSchemas);
-            document.head.appendChild(blogScript);
-        }
     }
 
     /* ---------- reveal semasa skrol ---------- */
@@ -890,7 +807,9 @@
     }
     initReveals();
     initCounters();
-    injectDynamicJsonLd();
+    if (PAGE === 'projek' && location.hash.startsWith('#arkib-')) {
+        document.getElementById('arkib')?.scrollIntoView();
+    }
     onScroll();
     openArticleFromHash();
     window.addEventListener('hashchange', openArticleFromHash);
