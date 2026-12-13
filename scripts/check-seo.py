@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit, unquote
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 import json
 import sys
 import xml.etree.ElementTree as ET
@@ -14,7 +14,8 @@ LIVE = '--live' in sys.argv
 
 def load(url):
     if LIVE:
-        with urlopen(url, timeout=25) as response:
+        request = Request(url, headers={"User-Agent": "CikguKB-Site-Check/1.0 (+https://cikgukb.my/)"})
+        with urlopen(request, timeout=25) as response:
             assert response.status == 200 and response.url == url, url
             assert 'noindex' not in response.headers.get('X-Robots-Tag', ''), url
             return response.read().decode()
