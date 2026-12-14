@@ -14,7 +14,7 @@
     let lang = getSavedLang();
     let activeCat = getInitialCat();
     let searchTerm = '';
-    const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
     const PAGE = document.body.dataset.page || 'home';
 
     const HAS = {
@@ -163,9 +163,14 @@
                 ? '<a href="' + esc(p.demo) + '" target="_blank" rel="noopener">' + t('proj.demo') + ' ' + ICON_EXT + '</a>'
                 : '';
 
+            const preview = PAGE === 'home'
+                ? '<button type="button" class="preview-open" data-case="' + i + '" tabindex="-1" aria-label="' +
+                  esc(t('proj.case') + ' — ' + p.name) + '"><span>' + esc(t('proj.case')) + ' ↗</span></button>'
+                : '';
+
             return '<article class="feat-card">' +
                 '<div class="feat-visual">' + visual +
-                '<span class="feat-status is-' + esc(p.status) + '">' + esc(statusLabel(p.status)) + '</span></div>' +
+                '<span class="feat-status is-' + esc(p.status) + '">' + esc(statusLabel(p.status)) + '</span>' + preview + '</div>' +
                 '<div class="feat-body">' +
                 '<span class="feat-cat mono">' + esc(loc(p.category)) + '</span>' +
                 '<h3>' + esc(p.name) + '</h3>' +
@@ -180,6 +185,7 @@
         grid.querySelectorAll('[data-case]').forEach(btn => {
             btn.addEventListener('click', () => openCase(Number(btn.dataset.case)));
         });
+        grid.dispatchEvent(new Event('projectsrendered'));
     }
 
     function openCase(index) {
@@ -362,6 +368,7 @@
 
     if (hamburger && navLinks) {
         hamburger.addEventListener('click', () => setMenu(!navLinks.classList.contains('open')));
+        matchMedia('(max-width: 860px)').addEventListener('change', () => setMenu(false));
         navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setMenu(false)));
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape' && navLinks.classList.contains('open')) { setMenu(false); hamburger.focus(); }
@@ -374,14 +381,22 @@
     // hanya pautan dalam-halaman (#id) dijejak; pautan halaman lain kekal dengan kelas aktif statik
     const spyAnchors = Array.from(document.querySelectorAll('.nav-links a')).filter(a => (a.getAttribute('href') || '').charAt(0) === '#');
     if ('IntersectionObserver' in window && sections.length && spyAnchors.length) {
-        const spy = new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (!entry.isIntersecting) return;
-                const id = entry.target.dataset.nav || entry.target.id;
-                spyAnchors.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
-            });
-        }, { rootMargin: '-40% 0px -55% 0px' });
-        sections.forEach(s => spy.observe(s));
+        // Peratus rootMargin bergantung pada lebar. Gunakan tinggi sebenar untuk zon bacaan.
+        let spy;
+        function observeSections() {
+            spy?.disconnect();
+            const marker = Math.round(window.innerHeight * .4);
+            spy = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (!entry.isIntersecting) return;
+                    const id = entry.target.dataset.nav || entry.target.id;
+                    spyAnchors.forEach(a => a.classList.toggle('active', a.hash === '#' + id));
+                });
+            }, { rootMargin: '-' + marker + 'px 0px -' + (window.innerHeight - marker - 2) + 'px 0px' });
+            sections.forEach(s => spy.observe(s));
+        }
+        observeSections();
+        window.addEventListener('resize', observeSections);
     }
 
     /* ---------- dok tindakan (mudah alih) ---------- */
@@ -391,7 +406,9 @@
     function updateDock() {
         if (!dock) return;
         const blocked = contactInView || document.body.classList.contains('menu-open') || document.body.classList.contains('modal-open');
-        dock.classList.toggle('show', window.scrollY > 520 && !blocked);
+        const shown = window.scrollY > 520 && !blocked;
+        dock.classList.toggle('show', shown);
+        if (dock.inert === shown) dock.inert = !shown;
     }
 
     function onScroll() {
@@ -729,8 +746,9 @@
 
     /* ---------- reveal semasa skrol ---------- */
     function initReveals() {
+        document.documentElement.classList.add('js');
         const items = document.querySelectorAll('.reveal:not(.in)');
-        if (REDUCED || !('IntersectionObserver' in window)) {
+        if (motionPreference.matches || !('IntersectionObserver' in window)) {
             items.forEach(el => el.classList.add('in'));
             return;
         }
@@ -741,14 +759,14 @@
                     io.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+        }, { rootMargin: '0px 0px -32px 0px' });
         items.forEach(el => io.observe(el));
     }
 
     /* ---------- kiraan naik statistik ---------- */
     function initCounters() {
         const nums = document.querySelectorAll('[data-count]');
-        if (REDUCED || !('IntersectionObserver' in window)) return;
+        if (motionPreference.matches || !('IntersectionObserver' in window)) return;
         const io = new IntersectionObserver(entries => {
             entries.forEach(entry => {
                 if (!entry.isIntersecting) return;
@@ -759,7 +777,7 @@
                 const start = performance.now();
                 const dur = 1200;
                 const tick = now => {
-                    const p = Math.min((now - start) / dur, 1);
+                    const p = motionPreference.matches ? 1 : Math.min((now - start) / dur, 1);
                     const eased = 1 - Math.pow(1 - p, 3);
                     el.textContent = Math.round(target * eased).toLocaleString('en-US') + suffix;
                     if (p < 1) requestAnimationFrame(tick);

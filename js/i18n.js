@@ -21,7 +21,10 @@ const I18N = {
         'nav.open': 'Buka menu',
         'nav.close': 'Tutup menu',
 
-        'hero.kicker': 'Kamarul Bahareen · Cikgu KB',
+        'hero.kicker': 'Kamarul Bahareen',
+        'hero.scroll': 'Skrol untuk teroka',
+        'proj.prev': 'Projek sebelumnya',
+        'proj.next': 'Projek seterusnya',
         'hero.role': 'Arkitek Marketing Solutions',
         'hero.title': 'Merancang strategi. Membina sistem. <em>Menggerakkan pemasaran.</em>',
         'hero.lead': 'Saya Kamarul Bahareen, jurulatih bertauliah HRD Corp. Saya membantu usahawan dan organisasi di Malaysia menggunakan AI untuk merancang kempen, menghasilkan kandungan dan mengurus pemasaran digital.',
@@ -354,7 +357,10 @@ const I18N = {
         'nav.open': 'Open menu',
         'nav.close': 'Close menu',
 
-        'hero.kicker': 'Kamarul Bahareen · Cikgu KB',
+        'hero.kicker': 'Kamarul Bahareen',
+        'hero.scroll': 'Scroll to explore',
+        'proj.prev': 'Previous project',
+        'proj.next': 'Next project',
         'hero.role': 'Marketing Solutions Architect',
         'hero.title': 'Design the strategy. Build the system. <em>Move the marketing.</em>',
         'hero.lead': 'I help organisations and entrepreneurs design marketing strategy, build digital systems and apply AI in a structured way — from the plan on paper to the team that runs it.',
